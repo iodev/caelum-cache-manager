@@ -30,7 +30,10 @@ export async function startWebServer(
   app.use(express.json());
 
   // Serve static files (UI)
+  // When running from dist/, public is at ../public
+  // When running with tsx, public is at ./public
   const publicDir = path.join(__dirname, '../public');
+  logger.info({ publicDir }, 'Setting up static files');
   app.use(express.static(publicDir));
 
   // Health check

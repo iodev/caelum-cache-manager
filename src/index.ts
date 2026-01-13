@@ -7,8 +7,7 @@
 
 import { Server as MCPServer } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { Server as ACPServer } from '@agentclientprotocol/sdk/server/index.js';
-import { StdioServerTransport as ACPStdioTransport } from '@agentclientprotocol/sdk/server/stdio.js';
+import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { CacheClient } from './cache/cache-client.js';
 import { tools, getTool } from './tools/index.js';
 import { startWebServer } from './web-server.js';
@@ -96,20 +95,21 @@ async function startMCPServer(client: CacheClient) {
   );
 
   // Register tools
-  server.setRequestHandler('tools/list', async () => {
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
     return {
       tools: tools.map((tool) => ({
         name: tool.name,
         description: tool.description,
         inputSchema: {
           type: 'object',
-          properties: tool.inputSchema.shape || {},
+          properties: {},
+          description: tool.description,
         },
       })),
     };
   });
 
-  server.setRequestHandler('tools/call', async (request: any) => {
+  server.setRequestHandler(CallToolRequestSchema, async (request: any) => {
     const { name, arguments: args } = request.params;
     const tool = getTool(name);
 
@@ -146,66 +146,12 @@ async function startMCPServer(client: CacheClient) {
 }
 
 /**
- * Start ACP Server
+ * Start ACP Server (placeholder - SDK not yet available)
  */
 async function startACPServer(client: CacheClient) {
-  const server = new ACPServer(
-    {
-      name: '@caelum/cache-manager',
-      version: '1.0.0',
-    },
-    {
-      capabilities: {
-        tools: {},
-      },
-    }
-  );
-
-  // Register tools (same as MCP)
-  server.setRequestHandler('tools/list', async () => {
-    return {
-      tools: tools.map((tool) => ({
-        name: tool.name,
-        description: tool.description,
-        inputSchema: {
-          type: 'object',
-          properties: tool.inputSchema.shape || {},
-        },
-      })),
-    };
-  });
-
-  server.setRequestHandler('tools/call', async (request: any) => {
-    const { name, arguments: args } = request.params;
-    const tool = getTool(name);
-
-    if (!tool) {
-      throw new Error(`Tool not found: ${name}`);
-    }
-
-    try {
-      const validatedInput = tool.inputSchema.parse(args);
-      const result = await tool.handler(validatedInput, client);
-
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify(result, null, 2),
-          },
-        ],
-      };
-    } catch (error: any) {
-      logger.error({ error, tool: name }, 'Tool execution error');
-      throw new Error(`Tool execution failed: ${error.message}`);
-    }
-  });
-
-  // Start stdio transport
-  const transport = new ACPStdioTransport();
-  await server.connect(transport);
-
-  logger.info('ACP server started on stdio');
+  logger.warn('ACP support coming soon - SDK needs to be published first');
+  logger.info('For now, use MCP or Web interface');
+  // TODO: Implement when @agentclientprotocol/sdk exports are available
 }
 
 /**
